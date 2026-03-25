@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Generated Content Monitor (Demo)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #141b34;
+      --muted: #9aa4c7;
+      --text: #eff3ff;
+      --accent: #6ea8fe;
+      --accent-2: #5eead4;
+      --danger: #fda4af;
+      --border: #283152;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 10% -10%, #18244b, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1100px, 92vw);
+      margin: 2rem auto 3rem;
+    }
+
+    h1 {
+      margin: 0 0 .5rem;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      letter-spacing: 0.3px;
+    }
+
+    .subtitle {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .card {
+      background: linear-gradient(180deg, #161f3c, var(--card));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1rem;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, .25);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+
+    .controls label {
+      display: flex;
+      flex-direction: column;
+      font-size: .86rem;
+      color: var(--muted);
+      gap: .35rem;
+    }
+
+    input, select, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0e1430;
+      color: var(--text);
+      padding: .55rem .7rem;
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: linear-gradient(180deg, #3c6ef0, #2f55c8);
+      border: none;
+      font-weight: 600;
+      margin-top: auto;
+    }
+
+    .summary-grid {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: .75rem;
+    }
+
+    .stat {
+      padding: .95rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(10, 18, 40, 0.5);
+    }
+
+    .stat .label {
+      font-size: .8rem;
+      color: var(--muted);
+      margin-bottom: .2rem;
+    }
+
+    .stat .value {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .panel-grid {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: 1.3fr .9fr;
+      gap: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .92rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: .7rem .6rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--muted); font-weight: 600; }
+
+    .pill {
+      display: inline-block;
+      padding: .2rem .55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: .75rem;
+      color: var(--muted);
+    }
+
+    .chart {
+      display: grid;
+      grid-template-columns: 72px 1fr 52px;
+      align-items: center;
+      gap: .5rem;
+      margin-bottom: .6rem;
+    }
+
+    .bar-wrap {
+      background: #0b122e;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 18px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      width: 0;
+      transition: width .35s ease;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: .78rem;
+      margin-top: .75rem;
+    }
+
+    @media (max-width: 900px) {
+      .controls { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+      .summary-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+      .panel-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>AI-Generated Content Counter (Demo)</h1>
+    <p class="subtitle">
+      Demo dashboard using synthetic "database" data for X, Instagram, and TikTok.<br>
+      Filter by date and platform to estimate how much content was AI-generated.
+    </p>
+
+    <section class="card">
+      <div class="controls">
+        <label>
+          Start Date
+          <input id="startDate" type="date" />
+        </label>
+        <label>
+          End Date
+          <input id="endDate" type="date" />
+        </label>
+        <label>
+          Platform
+          <select id="platformFilter">
+            <option value="all">All</option>
+            <option value="X">X</option>
+            <option value="Instagram">Instagram</option>
+            <option value="TikTok">TikTok</option>
+          </select>
+        </label>
+        <button id="applyBtn" type="button">Apply Filters</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat">
+          <div class="label">Total Posts</div>
+          <div class="value" id="totalPosts">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">AI-Generated Posts</div>
+          <div class="value" id="aiPosts">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">AI Share</div>
+          <div class="value" id="aiShare">0%</div>
+        </div>
+        <div class="stat">
+          <div class="label">Highest AI Platform</div>
+          <div class="value" id="topPlatform">-</div>
+        </div>
+      </div>
+
+      <div class="panel-grid">
+        <div class="card" style="padding:.75rem 1rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:.3rem 0 .7rem;">Daily Records</h3>
+            <span class="pill" id="recordCount">0 rows</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Platform</th>
+                <th>Total</th>
+                <th>AI</th>
+                <th>AI %</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card" style="padding:.75rem 1rem;">
+          <h3 style="margin:.3rem 0 .9rem;">AI Content by Platform</h3>
+          <div id="chartArea"></div>
+          <p class="small-note">
+            Data is generated for demo purposes and stored in-memory as if queried from a database.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Synthetic data generator (acts like a database result)
+    const platforms = ["X", "Instagram", "TikTok"];
+
+    function seededRandom(seed) {
+      let value = seed % 2147483647;
+      return () => {
+        value = (value * 16807) % 2147483647;
+        return (value - 1) / 2147483646;
+      };
+    }
+
+    function formatDate(date) {
+      return date.toISOString().slice(0, 10);
+    }
+
+    function generateDemoData(days = 30) {
+      const rand = seededRandom(20260325);
+      const today = new Date();
+      const rows = [];
+
+      for (let d = days - 1; d >= 0; d--) {
+        const date = new Date(today);
+        date.setDate(today.getDate() - d);
+        const dateStr = formatDate(date);
+
+        for (const platform of platforms) {
+          const base = platform === "X" ? 4200 : platform === "Instagram" ? 7600 : 9100;
+          const volatility = 0.75 + rand() * 0.5;
+          const totalPosts = Math.round(base * volatility);
+
+          // Different AI-adoption baseline by platform
+          const aiBase = platform === "X" ? 0.19 : platform === "Instagram" ? 0.14 : 0.22;
+          const aiRate = Math.max(0.08, Math.min(0.4, aiBase + (rand() - 0.5) * 0.08));
+          const aiPosts = Math.round(totalPosts * aiRate);
+
+          rows.push({ date: dateStr, platform, totalPosts, aiPosts });
+        }
+      }
+
+      return rows;
+    }
+
+    const dbData = generateDemoData(45);
+
+    const els = {
+      startDate: document.getElementById("startDate"),
+      endDate: document.getElementById("endDate"),
+      platformFilter: document.getElementById("platformFilter"),
+      applyBtn: document.getElementById("applyBtn"),
+      totalPosts: document.getElementById("totalPosts"),
+      aiPosts: document.getElementById("aiPosts"),
+      aiShare: document.getElementById("aiShare"),
+      topPlatform: document.getElementById("topPlatform"),
+      tableBody: document.getElementById("tableBody"),
+      chartArea: document.getElementById("chartArea"),
+      recordCount: document.getElementById("recordCount")
+    };
+
+    function numberFmt(value) {
+      return new Intl.NumberFormat().format(value);
+    }
+
+    function pct(ai, total) {
+      return total ? ((ai / total) * 100).toFixed(1) : "0.0";
+    }
+
+    function applyFilters() {
+      const start = els.startDate.value || "0000-01-01";
+      const end = els.endDate.value || "9999-12-31";
+      const platform = els.platformFilter.value;
+
+      const filtered = dbData.filter(row => {
+        const inDate = row.date >= start && row.date <= end;
+        const inPlatform = platform === "all" || row.platform === platform;
+        return inDate && inPlatform;
+      });
+
+      renderSummary(filtered);
+      renderTable(filtered);
+      renderChart(filtered);
+    }
+
+    function renderSummary(rows) {
+      const totals = rows.reduce((acc, row) => {
+        acc.totalPosts += row.totalPosts;
+        acc.aiPosts += row.aiPosts;
+        acc.platform[row.platform] = (acc.platform[row.platform] || 0) + row.aiPosts;
+        return acc;
+      }, { totalPosts: 0, aiPosts: 0, platform: {} });
+
+      const top = Object.entries(totals.platform).sort((a, b) => b[1] - a[1])[0];
+
+      els.totalPosts.textContent = numberFmt(totals.totalPosts);
+      els.aiPosts.textContent = numberFmt(totals.aiPosts);
+      els.aiShare.textContent = `${pct(totals.aiPosts, totals.totalPosts)}%`;
+      els.topPlatform.textContent = top ? top[0] : "-";
+    }
+
+    function renderTable(rows) {
+      els.recordCount.textContent = `${rows.length} rows`;
+      els.tableBody.innerHTML = rows
+        .slice()
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(row => `
+          <tr>
+            <td>${row.date}</td>
+            <td>${row.platform}</td>
+            <td>${numberFmt(row.totalPosts)}</td>
+            <td>${numberFmt(row.aiPosts)}</td>
+            <td>${pct(row.aiPosts, row.totalPosts)}%</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    function renderChart(rows) {
+      const byPlatform = rows.reduce((acc, row) => {
+        acc[row.platform] = (acc[row.platform] || 0) + row.aiPosts;
+        return acc;
+      }, {});
+
+      const series = platforms.map(p => ({ platform: p, value: byPlatform[p] || 0 }));
+      const maxValue = Math.max(...series.map(s => s.value), 1);
+
+      els.chartArea.innerHTML = series.map(s => {
+        const width = ((s.value / maxValue) * 100).toFixed(1);
+        return `
+          <div class="chart">
+            <div>${s.platform}</div>
+            <div class="bar-wrap"><div class="bar" style="width:${width}%"></div></div>
+            <div style="text-align:right">${numberFmt(s.value)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function initDefaults() {
+      const dates = dbData.map(d => d.date).sort();
+      els.startDate.value = dates[Math.max(0, dates.length - 21)];
+      els.endDate.value = dates[dates.length - 1];
+      applyFilters();
+    }
+
+    els.applyBtn.addEventListener("click", applyFilters);
+    initDefaults();
+  </script>
+</body>
+</html>
