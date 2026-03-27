@@ -1,405 +1,447 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI-Generated Content Monitor (Demo)</title>
+  <title>感情影響値アナライザー（PDF/直接入力対応）</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --card: #141b34;
-      --muted: #9aa4c7;
-      --text: #eff3ff;
-      --accent: #6ea8fe;
-      --accent-2: #5eead4;
-      --danger: #fda4af;
-      --border: #283152;
+      --bg: #0b1220;
+      --card: #131d32;
+      --text: #e6eeff;
+      --sub: #9dafd8;
+      --line: #2b3b62;
+      --accent: #76a8ff;
+      --accent2: #6ce4cf;
+      --warn: #ffd166;
+      --bad: #ff8da1;
     }
 
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(1200px 700px at 10% -10%, #18244b, var(--bg));
+      font-family: "Inter", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(1000px 600px at 10% -10%, #1a2a4b, var(--bg));
       color: var(--text);
       min-height: 100vh;
     }
 
     .container {
-      width: min(1100px, 92vw);
-      margin: 2rem auto 3rem;
+      width: min(1100px, 94vw);
+      margin: 1.4rem auto 2.2rem;
     }
 
-    h1 {
-      margin: 0 0 .5rem;
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
-      letter-spacing: 0.3px;
-    }
-
-    .subtitle {
-      margin: 0 0 1.5rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
+    h1 { margin: 0 0 .4rem; font-size: clamp(1.4rem, 3.2vw, 2rem); }
+    .subtitle { margin: 0 0 1rem; color: var(--sub); line-height: 1.55; }
 
     .card {
-      background: linear-gradient(180deg, #161f3c, var(--card));
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1rem;
-      box-shadow: 0 10px 35px rgba(0, 0, 0, .25);
+      background: linear-gradient(180deg, #162341, var(--card));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: .95rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,.26);
+      margin-bottom: .9rem;
     }
 
-    .controls {
+    .grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(120px, 1fr));
-      gap: .75rem;
-      margin-bottom: 1rem;
+      gap: .8rem;
+      grid-template-columns: 1.2fr .8fr;
     }
 
-    .controls label {
-      display: flex;
-      flex-direction: column;
-      font-size: .86rem;
-      color: var(--muted);
-      gap: .35rem;
-    }
+    .input-stack { display: grid; gap: .6rem; }
 
-    input, select, button {
+    label { display: grid; gap: .35rem; font-size: .88rem; color: var(--sub); }
+
+    textarea, input[type="file"], button {
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #0e1430;
+      border: 1px solid var(--line);
+      background: #0e1830;
       color: var(--text);
-      padding: .55rem .7rem;
       font: inherit;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      resize: vertical;
+      padding: .65rem .7rem;
+      line-height: 1.5;
+    }
+
+    input[type="file"] { padding: .45rem .55rem; }
+
+    .btn-row {
+      display: flex;
+      gap: .55rem;
+      flex-wrap: wrap;
     }
 
     button {
       cursor: pointer;
-      background: linear-gradient(180deg, #3c6ef0, #2f55c8);
+      padding: .52rem .8rem;
+      background: linear-gradient(180deg, #3d6ceb, #2f56c6);
       border: none;
-      font-weight: 600;
-      margin-top: auto;
-    }
-
-    .summary-grid {
-      margin-top: 1rem;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(150px, 1fr));
-      gap: .75rem;
-    }
-
-    .stat {
-      padding: .95rem;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: rgba(10, 18, 40, 0.5);
-    }
-
-    .stat .label {
-      font-size: .8rem;
-      color: var(--muted);
-      margin-bottom: .2rem;
-    }
-
-    .stat .value {
-      font-size: 1.35rem;
       font-weight: 700;
     }
 
-    .panel-grid {
-      margin-top: 1rem;
+    button.secondary {
+      background: #1b2946;
+      border: 1px solid var(--line);
+      font-weight: 600;
+    }
+
+    .stats {
       display: grid;
-      grid-template-columns: 1.3fr .9fr;
-      gap: 1rem;
+      gap: .55rem;
+      grid-template-columns: repeat(2, minmax(140px, 1fr));
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: .92rem;
+    .stat {
+      border: 1px solid var(--line);
+      background: rgba(12, 19, 36, .55);
+      border-radius: 10px;
+      padding: .7rem;
     }
 
-    th, td {
-      text-align: left;
-      padding: .7rem .6rem;
-      border-bottom: 1px solid var(--border);
-    }
+    .stat .k { font-size: .78rem; color: var(--sub); margin-bottom: .22rem; }
+    .stat .v { font-size: 1.12rem; font-weight: 800; }
 
-    th { color: var(--muted); font-weight: 600; }
-
-    .pill {
-      display: inline-block;
-      padding: .2rem .55rem;
+    .meter {
+      margin-top: .6rem;
+      border: 1px solid var(--line);
       border-radius: 999px;
-      border: 1px solid var(--border);
-      font-size: .75rem;
-      color: var(--muted);
-    }
-
-    .chart {
-      display: grid;
-      grid-template-columns: 72px 1fr 52px;
-      align-items: center;
-      gap: .5rem;
-      margin-bottom: .6rem;
-    }
-
-    .bar-wrap {
-      background: #0b122e;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      height: 18px;
       overflow: hidden;
+      height: 18px;
+      background: #0b1427;
     }
 
-    .bar {
+    .meter > div {
       height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
       width: 0;
-      transition: width .35s ease;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .3s ease;
     }
 
-    .small-note {
-      color: var(--muted);
-      font-size: .78rem;
-      margin-top: .75rem;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; padding: .52rem .45rem; border-bottom: 1px solid var(--line); }
+    th { color: var(--sub); }
+
+    .note { color: var(--sub); font-size: .8rem; line-height: 1.45; }
+    .warn { color: var(--warn); font-size: .82rem; }
 
     @media (max-width: 900px) {
-      .controls { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
-      .summary-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
-      .panel-grid { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
     }
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.5.136/pdf.min.mjs" type="module"></script>
 </head>
 <body>
   <main class="container">
-    <h1>AI-Generated Content Counter (Demo)</h1>
+    <h1>感情影響値アナライザー</h1>
     <p class="subtitle">
-      Demo dashboard using synthetic "database" data for X, Instagram, and TikTok.<br>
-      Filter by date and platform to estimate how much content was AI-generated.
+      入力テキスト（またはPDF）を、<b>Valence / Arousal / Certainty / Self-relevance</b> の4要素で解析します。<br>
+      NRC VAD語彙を貼り付けると精度を上げられます（列例: <code>Word,Valence,Arousal</code>）。
     </p>
 
+    <section class="card grid">
+      <div class="input-stack">
+        <label>
+          文章を直接入力
+          <textarea id="textInput" placeholder="ここに文章を入力してください。英語テキスト推奨（NRC VAD Lexiconが英語中心のため）。"></textarea>
+        </label>
+
+        <label>
+          PDFを読み込む（本文を抽出して上の入力欄へ追加）
+          <input id="pdfInput" type="file" accept="application/pdf" />
+        </label>
+
+        <label>
+          NRC VAD Lexicon（任意 / CSV形式）
+          <textarea id="lexiconInput" style="min-height:120px" placeholder="例:\nWord,Valence,Arousal\nhappy,0.92,0.74\nsad,0.18,0.42"></textarea>
+        </label>
+
+        <div class="btn-row">
+          <button id="analyzeBtn" type="button">解析する</button>
+          <button id="sampleBtn" class="secondary" type="button">サンプル文を挿入</button>
+          <button id="clearBtn" class="secondary" type="button">クリア</button>
+        </div>
+        <div id="status" class="note">準備完了。</div>
+      </div>
+
+      <div>
+        <div class="stats">
+          <div class="stat"><div class="k">Valence V(t)</div><div class="v" id="valenceValue">-</div></div>
+          <div class="stat"><div class="k">Arousal A(t)</div><div class="v" id="arousalValue">-</div></div>
+          <div class="stat"><div class="k">Certainty C(t)</div><div class="v" id="certaintyValue">-</div></div>
+          <div class="stat"><div class="k">Self-relevance</div><div class="v" id="selfRelValue">-</div></div>
+          <div class="stat"><div class="k">総合感情影響値</div><div class="v" id="impactValue">-</div></div>
+          <div class="stat"><div class="k">主極性</div><div class="v" id="polarityValue">-</div></div>
+        </div>
+
+        <div style="margin-top:.75rem;">
+          <div class="k" style="color:var(--sub);font-size:.8rem;">Impact Meter</div>
+          <div class="meter"><div id="impactBar"></div></div>
+        </div>
+
+        <p class="note" id="formulaNote" style="margin-top:.7rem;">
+          Impact = 100 × [0.35×|2(V-0.5)| + 0.35×A + 0.15×C + 0.15×SelfRel]
+        </p>
+      </div>
+    </section>
+
     <section class="card">
-      <div class="controls">
-        <label>
-          Start Date
-          <input id="startDate" type="date" />
-        </label>
-        <label>
-          End Date
-          <input id="endDate" type="date" />
-        </label>
-        <label>
-          Platform
-          <select id="platformFilter">
-            <option value="all">All</option>
-            <option value="X">X</option>
-            <option value="Instagram">Instagram</option>
-            <option value="TikTok">TikTok</option>
-          </select>
-        </label>
-        <button id="applyBtn" type="button">Apply Filters</button>
-      </div>
-
-      <div class="summary-grid">
-        <div class="stat">
-          <div class="label">Total Posts</div>
-          <div class="value" id="totalPosts">0</div>
-        </div>
-        <div class="stat">
-          <div class="label">AI-Generated Posts</div>
-          <div class="value" id="aiPosts">0</div>
-        </div>
-        <div class="stat">
-          <div class="label">AI Share</div>
-          <div class="value" id="aiShare">0%</div>
-        </div>
-        <div class="stat">
-          <div class="label">Highest AI Platform</div>
-          <div class="value" id="topPlatform">-</div>
-        </div>
-      </div>
-
-      <div class="panel-grid">
-        <div class="card" style="padding:.75rem 1rem;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h3 style="margin:.3rem 0 .7rem;">Daily Records</h3>
-            <span class="pill" id="recordCount">0 rows</span>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Platform</th>
-                <th>Total</th>
-                <th>AI</th>
-                <th>AI %</th>
-              </tr>
-            </thead>
-            <tbody id="tableBody"></tbody>
-          </table>
-        </div>
-
-        <div class="card" style="padding:.75rem 1rem;">
-          <h3 style="margin:.3rem 0 .9rem;">AI Content by Platform</h3>
-          <div id="chartArea"></div>
-          <p class="small-note">
-            Data is generated for demo purposes and stored in-memory as if queried from a database.
-          </p>
-        </div>
-      </div>
+      <h3 style="margin:.1rem 0 .6rem;">検出単語（V/A参照語）</h3>
+      <table>
+        <thead>
+          <tr><th>Word</th><th>Count</th><th>Valence</th><th>Arousal</th></tr>
+        </thead>
+        <tbody id="wordsTable"></tbody>
+      </table>
+      <p class="warn" id="lexiconWarn"></p>
+      <p class="note">
+        ※ Certaintyは「確信語」と「不確実語」の頻度から計算。Self-relevanceは一人称(I, we)・二人称(you)比率から計算。
+      </p>
     </section>
   </main>
 
-  <script>
-    // Synthetic data generator (acts like a database result)
-    const platforms = ["X", "Instagram", "TikTok"];
+  <script type="module">
+    import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.5.136/pdf.min.mjs";
 
-    function seededRandom(seed) {
-      let value = seed % 2147483647;
-      return () => {
-        value = (value * 16807) % 2147483647;
-        return (value - 1) / 2147483646;
-      };
-    }
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.5.136/pdf.worker.min.mjs";
 
-    function formatDate(date) {
-      return date.toISOString().slice(0, 10);
-    }
-
-    function generateDemoData(days = 30) {
-      const rand = seededRandom(20260325);
-      const today = new Date();
-      const rows = [];
-
-      for (let d = days - 1; d >= 0; d--) {
-        const date = new Date(today);
-        date.setDate(today.getDate() - d);
-        const dateStr = formatDate(date);
-
-        for (const platform of platforms) {
-          const base = platform === "X" ? 4200 : platform === "Instagram" ? 7600 : 9100;
-          const volatility = 0.75 + rand() * 0.5;
-          const totalPosts = Math.round(base * volatility);
-
-          // Different AI-adoption baseline by platform
-          const aiBase = platform === "X" ? 0.19 : platform === "Instagram" ? 0.14 : 0.22;
-          const aiRate = Math.max(0.08, Math.min(0.4, aiBase + (rand() - 0.5) * 0.08));
-          const aiPosts = Math.round(totalPosts * aiRate);
-
-          rows.push({ date: dateStr, platform, totalPosts, aiPosts });
-        }
-      }
-
-      return rows;
-    }
-
-    const dbData = generateDemoData(45);
-
-    const els = {
-      startDate: document.getElementById("startDate"),
-      endDate: document.getElementById("endDate"),
-      platformFilter: document.getElementById("platformFilter"),
-      applyBtn: document.getElementById("applyBtn"),
-      totalPosts: document.getElementById("totalPosts"),
-      aiPosts: document.getElementById("aiPosts"),
-      aiShare: document.getElementById("aiShare"),
-      topPlatform: document.getElementById("topPlatform"),
-      tableBody: document.getElementById("tableBody"),
-      chartArea: document.getElementById("chartArea"),
-      recordCount: document.getElementById("recordCount")
+    const baseLexicon = {
+      happy: { v: 0.92, a: 0.74 },
+      joyful: { v: 0.94, a: 0.72 },
+      calm: { v: 0.78, a: 0.24 },
+      trust: { v: 0.81, a: 0.37 },
+      love: { v: 0.95, a: 0.78 },
+      sad: { v: 0.18, a: 0.43 },
+      angry: { v: 0.11, a: 0.85 },
+      fear: { v: 0.09, a: 0.88 },
+      anxious: { v: 0.15, a: 0.82 },
+      stress: { v: 0.2, a: 0.83 },
+      success: { v: 0.87, a: 0.66 },
+      failure: { v: 0.16, a: 0.69 },
+      confident: { v: 0.82, a: 0.61 },
+      uncertain: { v: 0.32, a: 0.56 },
+      worried: { v: 0.21, a: 0.77 }
     };
 
-    function numberFmt(value) {
-      return new Intl.NumberFormat().format(value);
+    const certaintyWords = new Set(["definitely", "certainly", "clearly", "always", "never", "must", "undoubtedly", "surely"]);
+    const uncertaintyWords = new Set(["maybe", "perhaps", "might", "could", "possibly", "probably", "seems", "appears", "uncertain"]);
+    const firstPerson = new Set(["i", "we", "me", "us", "my", "our", "mine", "ours"]);
+    const secondPerson = new Set(["you", "your", "yours"]);
+
+    const els = {
+      textInput: document.getElementById("textInput"),
+      pdfInput: document.getElementById("pdfInput"),
+      lexiconInput: document.getElementById("lexiconInput"),
+      analyzeBtn: document.getElementById("analyzeBtn"),
+      sampleBtn: document.getElementById("sampleBtn"),
+      clearBtn: document.getElementById("clearBtn"),
+      status: document.getElementById("status"),
+      valenceValue: document.getElementById("valenceValue"),
+      arousalValue: document.getElementById("arousalValue"),
+      certaintyValue: document.getElementById("certaintyValue"),
+      selfRelValue: document.getElementById("selfRelValue"),
+      impactValue: document.getElementById("impactValue"),
+      polarityValue: document.getElementById("polarityValue"),
+      impactBar: document.getElementById("impactBar"),
+      wordsTable: document.getElementById("wordsTable"),
+      lexiconWarn: document.getElementById("lexiconWarn")
+    };
+
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+    const round3 = (x) => Number.parseFloat(x).toFixed(3);
+
+    function tokenize(text) {
+      return (text.toLowerCase().match(/[a-z']+/g) || []).filter(Boolean);
     }
 
-    function pct(ai, total) {
-      return total ? ((ai / total) * 100).toFixed(1) : "0.0";
+    function parseCsvLexicon(csvText) {
+      const map = {};
+      if (!csvText.trim()) return { map, loaded: 0 };
+
+      const lines = csvText.split(/\r?\n/).filter(Boolean);
+      if (!lines.length) return { map, loaded: 0 };
+
+      const header = lines[0].split(",").map(h => h.trim().toLowerCase());
+      const idxWord = header.findIndex(h => ["word", "term"].includes(h));
+      const idxV = header.findIndex(h => h.includes("valence") || h === "v");
+      const idxA = header.findIndex(h => h.includes("arousal") || h === "a");
+      if (idxWord < 0 || idxV < 0 || idxA < 0) {
+        throw new Error("CSVヘッダに Word, Valence, Arousal が必要です。");
+      }
+
+      let loaded = 0;
+      for (let i = 1; i < lines.length; i += 1) {
+        const cols = lines[i].split(",");
+        if (cols.length <= Math.max(idxWord, idxV, idxA)) continue;
+
+        const word = cols[idxWord].trim().toLowerCase();
+        const v = Number.parseFloat(cols[idxV]);
+        const a = Number.parseFloat(cols[idxA]);
+        if (!word || Number.isNaN(v) || Number.isNaN(a)) continue;
+        map[word] = { v: clamp01(v), a: clamp01(a) };
+        loaded += 1;
+      }
+
+      return { map, loaded };
     }
 
-    function applyFilters() {
-      const start = els.startDate.value || "0000-01-01";
-      const end = els.endDate.value || "9999-12-31";
-      const platform = els.platformFilter.value;
+    function mergeLexicon(csvMap) {
+      return { ...baseLexicon, ...csvMap };
+    }
 
-      const filtered = dbData.filter(row => {
-        const inDate = row.date >= start && row.date <= end;
-        const inPlatform = platform === "all" || row.platform === platform;
-        return inDate && inPlatform;
+    function analyzeText(text, lexicon) {
+      const tokens = tokenize(text);
+      const total = tokens.length;
+      if (!total) {
+        return {
+          total,
+          vAvg: 0.5,
+          aAvg: 0,
+          certainty: 0,
+          selfRel: 0,
+          impact: 0,
+          polarity: "中立",
+          tracked: []
+        };
+      }
+
+      let vSum = 0;
+      let aSum = 0;
+      let lexCount = 0;
+      let certCount = 0;
+      let uncertCount = 0;
+      let firstCount = 0;
+      let secondCount = 0;
+      const wordCounter = {};
+
+      for (const t of tokens) {
+        if (lexicon[t]) {
+          vSum += lexicon[t].v;
+          aSum += lexicon[t].a;
+          lexCount += 1;
+          wordCounter[t] = (wordCounter[t] || 0) + 1;
+        }
+        if (certaintyWords.has(t)) certCount += 1;
+        if (uncertaintyWords.has(t)) uncertCount += 1;
+        if (firstPerson.has(t)) firstCount += 1;
+        if (secondPerson.has(t)) secondCount += 1;
+      }
+
+      const vAvg = lexCount ? vSum / lexCount : 0.5;
+      const aAvg = lexCount ? aSum / lexCount : 0;
+      const certainty = (certCount + 1) / (certCount + uncertCount + 2);
+      const rate1st = firstCount / total;
+      const rate2nd = secondCount / total;
+      const selfRel = clamp01(rate1st * 4 + rate2nd * 3);
+      const valenceIntensity = Math.abs((vAvg - 0.5) * 2);
+      const impact = clamp01(
+        0.35 * valenceIntensity +
+        0.35 * aAvg +
+        0.15 * certainty +
+        0.15 * selfRel
+      ) * 100;
+
+      const polarity = vAvg >= 0.56 ? "ポジティブ寄り" : vAvg <= 0.44 ? "ネガティブ寄り" : "中立";
+
+      const tracked = Object.entries(wordCounter)
+        .map(([word, count]) => ({ word, count, v: lexicon[word].v, a: lexicon[word].a }))
+        .sort((x, y) => y.count - x.count)
+        .slice(0, 18);
+
+      return { total, lexCount, vAvg, aAvg, certainty, selfRel, impact, polarity, tracked, rate1st, rate2nd };
+    }
+
+    function renderResult(res, lexiconLoaded) {
+      els.valenceValue.textContent = `${round3(res.vAvg)} (対象語: ${res.lexCount || 0})`;
+      els.arousalValue.textContent = round3(res.aAvg);
+      els.certaintyValue.textContent = round3(res.certainty);
+      els.selfRelValue.textContent = `${round3(res.selfRel)} (1st:${round3(res.rate1st || 0)}, 2nd:${round3(res.rate2nd || 0)})`;
+      els.impactValue.textContent = `${round3(res.impact)} / 100`;
+      els.polarityValue.textContent = res.polarity;
+      els.impactBar.style.width = `${res.impact.toFixed(1)}%`;
+
+      els.wordsTable.innerHTML = res.tracked.length
+        ? res.tracked.map(r => `
+            <tr>
+              <td>${r.word}</td>
+              <td>${r.count}</td>
+              <td>${round3(r.v)}</td>
+              <td>${round3(r.a)}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="4">VAD参照語が見つかりませんでした。</td></tr>`;
+
+      els.lexiconWarn.textContent = lexiconLoaded
+        ? `CSV語彙を ${lexiconLoaded} 語読み込みました。`
+        : "CSV語彙未入力時は、内蔵ミニ辞書で解析しています。";
+    }
+
+    async function extractTextFromPdf(file) {
+      const arr = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arr }).promise;
+      let full = "";
+      for (let i = 1; i <= pdf.numPages; i += 1) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(item => item.str).join(" ");
+        full += `${pageText}\n`;
+      }
+      return full;
+    }
+
+    els.pdfInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        els.status.textContent = `PDF読込中: ${file.name}`;
+        const text = await extractTextFromPdf(file);
+        els.textInput.value = `${els.textInput.value}\n${text}`.trim();
+        els.status.textContent = `PDF読込完了: ${file.name} (${text.length.toLocaleString()} 文字)`;
+      } catch (err) {
+        els.status.textContent = `PDFの読み込みに失敗しました: ${err.message}`;
+      }
+    });
+
+    els.sampleBtn.addEventListener("click", () => {
+      els.textInput.value = `I definitely believe we can succeed, and I feel happy and confident about this plan.\nYou might still be worried, but we clearly have a strong chance.`;
+      els.status.textContent = "サンプル文を挿入しました。";
+    });
+
+    els.clearBtn.addEventListener("click", () => {
+      els.textInput.value = "";
+      els.lexiconInput.value = "";
+      els.pdfInput.value = "";
+      els.wordsTable.innerHTML = "";
+      els.impactBar.style.width = "0%";
+      ["valenceValue", "arousalValue", "certaintyValue", "selfRelValue", "impactValue", "polarityValue"].forEach((id) => {
+        document.getElementById(id).textContent = "-";
       });
+      els.status.textContent = "クリアしました。";
+    });
 
-      renderSummary(filtered);
-      renderTable(filtered);
-      renderChart(filtered);
-    }
+    els.analyzeBtn.addEventListener("click", () => {
+      const text = els.textInput.value.trim();
+      if (!text) {
+        els.status.textContent = "解析する文章がありません。";
+        return;
+      }
 
-    function renderSummary(rows) {
-      const totals = rows.reduce((acc, row) => {
-        acc.totalPosts += row.totalPosts;
-        acc.aiPosts += row.aiPosts;
-        acc.platform[row.platform] = (acc.platform[row.platform] || 0) + row.aiPosts;
-        return acc;
-      }, { totalPosts: 0, aiPosts: 0, platform: {} });
-
-      const top = Object.entries(totals.platform).sort((a, b) => b[1] - a[1])[0];
-
-      els.totalPosts.textContent = numberFmt(totals.totalPosts);
-      els.aiPosts.textContent = numberFmt(totals.aiPosts);
-      els.aiShare.textContent = `${pct(totals.aiPosts, totals.totalPosts)}%`;
-      els.topPlatform.textContent = top ? top[0] : "-";
-    }
-
-    function renderTable(rows) {
-      els.recordCount.textContent = `${rows.length} rows`;
-      els.tableBody.innerHTML = rows
-        .slice()
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .map(row => `
-          <tr>
-            <td>${row.date}</td>
-            <td>${row.platform}</td>
-            <td>${numberFmt(row.totalPosts)}</td>
-            <td>${numberFmt(row.aiPosts)}</td>
-            <td>${pct(row.aiPosts, row.totalPosts)}%</td>
-          </tr>
-        `)
-        .join("");
-    }
-
-    function renderChart(rows) {
-      const byPlatform = rows.reduce((acc, row) => {
-        acc[row.platform] = (acc[row.platform] || 0) + row.aiPosts;
-        return acc;
-      }, {});
-
-      const series = platforms.map(p => ({ platform: p, value: byPlatform[p] || 0 }));
-      const maxValue = Math.max(...series.map(s => s.value), 1);
-
-      els.chartArea.innerHTML = series.map(s => {
-        const width = ((s.value / maxValue) * 100).toFixed(1);
-        return `
-          <div class="chart">
-            <div>${s.platform}</div>
-            <div class="bar-wrap"><div class="bar" style="width:${width}%"></div></div>
-            <div style="text-align:right">${numberFmt(s.value)}</div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function initDefaults() {
-      const dates = dbData.map(d => d.date).sort();
-      els.startDate.value = dates[Math.max(0, dates.length - 21)];
-      els.endDate.value = dates[dates.length - 1];
-      applyFilters();
-    }
-
-    els.applyBtn.addEventListener("click", applyFilters);
-    initDefaults();
+      try {
+        const parsed = parseCsvLexicon(els.lexiconInput.value);
+        const lexicon = mergeLexicon(parsed.map);
+        const result = analyzeText(text, lexicon);
+        renderResult(result, parsed.loaded);
+        els.status.textContent = `解析完了: ${result.total.toLocaleString()} token を処理しました。`;
+      } catch (err) {
+        els.status.textContent = `CSV解析エラー: ${err.message}`;
+      }
+    });
   </script>
 </body>
 </html>
