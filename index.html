@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Who Are You? — Identity Reflection Tool</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header>
+        <h1>Who are you?</h1>
+        <p>
+          This app visualizes how AI can challenge identity statements. It is
+          designed for reflection, not to cause stress.
+        </p>
+      </header>
+
+      <section class="card">
+        <label for="identityInput">Your answer</label>
+        <textarea
+          id="identityInput"
+          rows="5"
+          placeholder="Example: I am Japanese."
+        ></textarea>
+
+        <button id="challengeButton" type="button">Generate AI Counterargument</button>
+      </section>
+
+      <section class="card output" aria-live="polite">
+        <h2>AI Counterargument</h2>
+        <p id="aiResponse">
+          Enter your identity statement, then click the button.
+        </p>
+      </section>
+
+      <section class="card note">
+        <h2>Intent</h2>
+        <p>
+          The goal is to make visible how AI systems can question human identity
+          claims. This is an ethical and social reflection exercise.
+        </p>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
