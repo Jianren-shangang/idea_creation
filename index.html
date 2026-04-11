@@ -435,6 +435,25 @@
         stopBtn.disabled = !enabled;
       }
 
+      function createUtteranceForVoice(voice, text) {
+        // 要件: アメリカ男性音声は SpeechSynthesisUtterance を利用して再生する
+        if (voice.lang === 'en-US' && detectGender(voice.name) === 'male') {
+          const usMaleUtterance = new SpeechSynthesisUtterance(text);
+          usMaleUtterance.lang = 'en-US';
+          usMaleUtterance.rate = 1.0;
+          usMaleUtterance.pitch = 1.02;
+          usMaleUtterance.voice = voice;
+          return usMaleUtterance;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = voice.lang;
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        utterance.voice = voice;
+        return utterance;
+      }
+
       function speakFrom(ms) {
         if (!words.length) return;
 
@@ -447,11 +466,7 @@
           return;
         }
 
-        const utterance = new SpeechSynthesisUtterance(words.join(' '));
-        utterance.lang = voice.lang;
-        utterance.rate = voiceRegionSelect.value === 'en-US' && voiceGenderSelect.value === 'male' ? 1.0 : 0.9;
-        utterance.pitch = voiceRegionSelect.value === 'en-US' && voiceGenderSelect.value === 'male' ? 1.02 : 1;
-        utterance.voice = voice;
+        const utterance = createUtteranceForVoice(voice, words.join(' '));
 
         utterance.onstart = () => {
           speaking = true;
