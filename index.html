@@ -261,46 +261,17 @@
         return null;
       }
 
-      function voiceNaturalScore(voice) {
-        const name = voice.name.toLowerCase();
-        let score = 0;
-        if (/natural|neural|wavenet|studio|premium|journey/.test(name)) score += 60;
-        if (/enhanced|high quality|hq/.test(name)) score += 35;
-        if (/guy|davis|jason|evan|andrew|christopher/.test(name)) score += 20;
-        if (/microsoft david|desktop|legacy|classic/.test(name)) score -= 80;
-        if (voice.localService) score += 10;
-        return score;
-      }
-
-      function pickNaturalUsMaleVoice(voices) {
-        const preferredPatterns = [
-          /journey[- ]?d/,
-          /neural2[- ]?[a-z]/,
-          /wavenet[- ]?[a-z]/,
-          /guy/,
-          /davis/,
-          /jason/,
-          /evan/,
-          /andrew/,
-          /christopher/
-        ];
-
-        const usMaleVoices = voices
-          .filter((v) => v.lang === 'en-US' && detectGender(v.name) === 'male')
-          .filter((v) => !/microsoft david|desktop|legacy|classic/i.test(v.name))
-          .sort((a, b) => voiceNaturalScore(b) - voiceNaturalScore(a));
-
-        for (const pattern of preferredPatterns) {
-          const matched = usMaleVoices.find((v) => pattern.test(v.name.toLowerCase()));
-          if (matched) return matched;
-        }
-        return usMaleVoices[0] || null;
-      }
-
       function allowedVoices() {
         return window.speechSynthesis
           .getVoices()
           .filter((v) => ['en-US', 'en-GB'].includes(v.lang) && detectGender(v.name));
+      }
+
+      function getMaleVoiceForRegion(region, voices) {
+        const maleVoices = voices.filter((voice) => voice.lang === region && detectGender(voice.name) === 'male');
+        if (!maleVoices.length) return null;
+        // 余計な独自実装を避け、Web Speech API の voice 配列をそのまま使用
+        return maleVoices[0];
       }
 
       function resolveVoice() {
@@ -308,19 +279,18 @@
         const targetGender = voiceGenderSelect.value;
         const voices = allowedVoices();
 
-        if (targetRegion === 'en-US' && targetGender === 'male') {
-          const usMale = pickNaturalUsMaleVoice(voices);
-          if (usMale) {
-            voiceMeta.textContent = `使用音声: ${usMale.name}（アメリカ英語 / 男性）`;
-            return usMale;
+        if (targetGender === 'male') {
+          const maleVoice = getMaleVoiceForRegion(targetRegion, voices);
+          if (!maleVoice) {
+            voiceMeta.textContent = '使用音声: 指定リージョンの男性音声が見つかりません。';
+            return null;
           }
-          voiceMeta.textContent = '使用音声: 自然なアメリカ男性音声が見つかりません。ブラウザ/OSの高品質音声を有効化してください。';
-          return null;
+          voiceMeta.textContent = `使用音声: ${maleVoice.name}（${regionLabel[maleVoice.lang]} / 男性）`;
+          return maleVoice;
         }
 
         const matched = voices
-          .filter((v) => v.lang === targetRegion && detectGender(v.name) === targetGender)
-          .sort((a, b) => voiceNaturalScore(b) - voiceNaturalScore(a));
+          .filter((v) => v.lang === targetRegion && detectGender(v.name) === targetGender);
         const fallbackRegion = voices.filter((v) => v.lang === targetRegion);
         const fallbackAll = voices;
 
