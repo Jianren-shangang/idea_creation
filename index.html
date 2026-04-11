@@ -188,7 +188,6 @@
             <select id="voiceRegionSelect">
               <option value="en-US">アメリカ英語</option>
               <option value="en-GB">イギリス英語</option>
-              <option value="en-AU">オーストラリア英語</option>
             </select>
           </div>
         </div>
@@ -243,8 +242,7 @@
 
       const regionLabel = {
         'en-US': 'アメリカ英語',
-        'en-GB': 'イギリス英語',
-        'en-AU': 'オーストラリア英語'
+        'en-GB': 'イギリス英語'
       };
 
       const normalise = (value) => value.trim().toLowerCase().replace(/[.,!?;:]+$/g, '');
@@ -258,15 +256,24 @@
 
       function detectGender(voiceName) {
         const name = voiceName.toLowerCase();
-        if (/female|woman|zira|samantha|ava|aria|victoria|susan|hazel|libby|sonia/.test(name)) return 'female';
-        if (/male|man|david|daniel|george|james|thomas|ryan|alex|fred/.test(name)) return 'male';
+        if (/female|woman|zira|samantha|ava|aria|victoria|susan|hazel|libby|sonia|jenny|natasha/.test(name)) return 'female';
+        if (/male|man|david|daniel|george|james|thomas|ryan|alex|fred|guy|davis|christopher|andrew|arthur|roger|rishi/.test(name)) return 'male';
         return null;
+      }
+
+      function voiceNaturalScore(voice) {
+        const name = voice.name.toLowerCase();
+        let score = 0;
+        if (/natural|neural|wavenet|studio|premium|journey/.test(name)) score += 60;
+        if (/enhanced|high quality|hq/.test(name)) score += 35;
+        if (voice.localService) score += 10;
+        return score;
       }
 
       function allowedVoices() {
         return window.speechSynthesis
           .getVoices()
-          .filter((v) => ['en-US', 'en-GB', 'en-AU'].includes(v.lang) && detectGender(v.name));
+          .filter((v) => ['en-US', 'en-GB'].includes(v.lang) && detectGender(v.name));
       }
 
       function resolveVoice() {
@@ -274,7 +281,9 @@
         const targetGender = voiceGenderSelect.value;
         const voices = allowedVoices();
 
-        const matched = voices.filter((v) => v.lang === targetRegion && detectGender(v.name) === targetGender);
+        const matched = voices
+          .filter((v) => v.lang === targetRegion && detectGender(v.name) === targetGender)
+          .sort((a, b) => voiceNaturalScore(b) - voiceNaturalScore(a));
         const fallbackRegion = voices.filter((v) => v.lang === targetRegion);
         const fallbackAll = voices;
 
@@ -403,7 +412,7 @@
 
         const utterance = new SpeechSynthesisUtterance(words.join(' '));
         utterance.lang = voice.lang;
-        utterance.rate = 0.9;
+        utterance.rate = voiceRegionSelect.value === 'en-US' && voiceGenderSelect.value === 'male' ? 0.95 : 0.9;
         utterance.pitch = 1;
         utterance.voice = voice;
 
