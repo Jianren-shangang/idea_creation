@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shadowing Trainer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>シャドーイング練習アプリ</h1>
+
+      <section class="card">
+        <label for="scriptInput">英語スクリプトを入力</label>
+        <textarea
+          id="scriptInput"
+          rows="4"
+          placeholder="例: Learning English every day improves speaking confidence."
+        ></textarea>
+
+        <div class="voice-row">
+          <label for="voiceSelect">音声</label>
+          <select id="voiceSelect"></select>
+          <button id="refreshVoices" type="button">音声更新</button>
+        </div>
+
+        <div class="button-row">
+          <button id="startBtn" type="button">学習開始</button>
+          <button id="playBtn" type="button" disabled>▶︎ 再生</button>
+          <button id="rewindBtn" type="button" disabled>⏪ 3秒戻す</button>
+          <button id="skipBtn" type="button" disabled>⏩ 3秒進む</button>
+          <button id="stopBtn" type="button" disabled>⏹ 停止</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p id="progressText">進行状況: 0 / 0 語</p>
+        <div id="wordSlots" class="word-slots" aria-live="polite"></div>
+
+        <label for="wordInput">聞こえた単語を1語ずつ入力（Space または Enter で確定）</label>
+        <input id="wordInput" type="text" autocomplete="off" disabled />
+
+        <p id="hintText" class="hint">入力待機中です。</p>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
