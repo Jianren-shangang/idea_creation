@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>シャドーイング練習アプリ</title>
+    <style>
+      :root {
+        --bg: #fff8ee;
+        --panel: #fffefb;
+        --text: #433325;
+        --accent: #ff9f68;
+        --accent-deep: #ff7a38;
+        --line: #f3d7c4;
+        --ok: #31af65;
+        --ok-bg: #eaf9f0;
+        --ng: #db5d5d;
+        --ng-bg: #ffecec;
+        --info: #6b7ea4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "M PLUS Rounded 1c", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        color: var(--text);
+        background: radial-gradient(circle at 0% 0%, #fff3db, var(--bg) 45%);
+      }
+
+      .container {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+      }
+
+      .lead {
+        margin: 0 0 18px;
+        color: #765a47;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid #ffe6d5;
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 16px;
+        box-shadow: 0 10px 24px rgba(199, 132, 89, 0.12);
+      }
+
+      textarea,
+      input,
+      select,
+      button {
+        font: inherit;
+      }
+
+      textarea,
+      input,
+      select {
+        width: 100%;
+        margin-top: 6px;
+        margin-bottom: 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 11px 12px;
+        color: var(--text);
+        background: #fff;
+      }
+
+      .button-row,
+      .option-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .option-row > div {
+        flex: 1;
+        min-width: 220px;
+      }
+
+      button {
+        border: none;
+        border-radius: 12px;
+        background: var(--accent);
+        color: #fff;
+        padding: 10px 12px;
+        cursor: pointer;
+      }
+
+      button:hover:not(:disabled) {
+        background: var(--accent-deep);
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .word-slots {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-height: 92px;
+        margin-bottom: 14px;
+      }
+
+      .slot {
+        min-width: 72px;
+        text-align: center;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border-bottom: 2px solid #d7b8a4;
+        color: #8a7668;
+        background: #fff9f5;
+      }
+
+      .slot.pending {
+        color: transparent;
+        text-shadow: 0 0 0 transparent;
+      }
+
+      .slot.current {
+        border-bottom-color: var(--accent-deep);
+        box-shadow: inset 0 -2px 0 var(--accent-deep);
+      }
+
+      .slot.correct {
+        color: #1f6f41;
+        background: var(--ok-bg);
+        border-bottom-color: var(--ok);
+      }
+
+      .slot.incorrect {
+        color: #9b2f2f;
+        background: var(--ng-bg);
+        border-bottom-color: var(--ng);
+      }
+
+      #wordInput.typing-correct {
+        border-color: var(--ok);
+        background: #f1fff5;
+      }
+
+      #wordInput.typing-incorrect {
+        border-color: var(--ng);
+        background: #fff4f4;
+      }
+
+      .hint,
+      .meta {
+        margin: 4px 0 0;
+        color: var(--info);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>🐣 シャドーイング練習アプリ</h1>
+      <p class="lead">聞こえた英単語を 1 語ずつ入力して、楽しく復習しましょう。</p>
+
+      <section class="card">
+        <label for="scriptInput">英語スクリプトを入力</label>
+        <textarea
+          id="scriptInput"
+          rows="4"
+          placeholder="例: Learning English every day improves speaking confidence."
+        ></textarea>
+
+        <div class="option-row">
+          <div>
+            <label for="voiceGenderSelect">声の性別</label>
+            <select id="voiceGenderSelect">
+              <option value="female">女性声</option>
+              <option value="male">男性声</option>
+            </select>
+          </div>
+          <div>
+            <label for="voiceRegionSelect">英語アクセント</label>
+            <select id="voiceRegionSelect">
+              <option value="en-US">アメリカ英語</option>
+              <option value="en-GB">イギリス英語</option>
+            </select>
+          </div>
+        </div>
+        <p id="voiceMeta" class="meta">使用音声: 取得中...</p>
+
+        <div class="button-row">
+          <button id="startBtn" type="button">学習開始</button>
+          <button id="playBtn" type="button" disabled>▶︎ 再生</button>
+          <button id="rewindBtn" type="button" disabled>⏪ 3秒戻す</button>
+          <button id="skipBtn" type="button" disabled>⏩ 3秒進む</button>
+          <button id="stopBtn" type="button" disabled>⏹ 停止</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <p id="progressText">進行状況: 0 / 0 語</p>
+        <p id="pageText" class="meta">表示範囲: 1〜0 語</p>
+        <div id="wordSlots" class="word-slots" aria-live="polite"></div>
+
+        <label for="wordInput">聞こえた単語を1語ずつ入力（Space または Enter で確定）</label>
+        <input id="wordInput" type="text" autocomplete="off" disabled />
+
+        <p id="hintText" class="hint">入力待機中です。</p>
+      </section>
+    </main>
+
+    <script>
+      const PAGE_SIZE = 15;
+
+      const scriptInput = document.getElementById('scriptInput');
+      const wordSlots = document.getElementById('wordSlots');
+      const wordInput = document.getElementById('wordInput');
+      const progressText = document.getElementById('progressText');
+      const pageText = document.getElementById('pageText');
+      const hintText = document.getElementById('hintText');
+      const voiceMeta = document.getElementById('voiceMeta');
+
+      const voiceGenderSelect = document.getElementById('voiceGenderSelect');
+      const voiceRegionSelect = document.getElementById('voiceRegionSelect');
+      const startBtn = document.getElementById('startBtn');
+      const playBtn = document.getElementById('playBtn');
+      const rewindBtn = document.getElementById('rewindBtn');
+      const skipBtn = document.getElementById('skipBtn');
+      const stopBtn = document.getElementById('stopBtn');
+
+      let words = [];
+      let allSlots = [];
+      let currentIndex = 0;
+      let speaking = false;
+      let elapsedMs = 0;
+      let playStartedAt = 0;
+
+      const regionLabel = {
+        'en-US': 'アメリカ英語',
+        'en-GB': 'イギリス英語'
+      };
+
+      const normalise = (value) => value.trim().toLowerCase().replace(/[.,!?;:]+$/g, '');
+
+      function tokenize(text) {
+        return text
+          .split(/\s+/)
+          .map((w) => w.trim())
+          .filter(Boolean);
+      }
+
+      function detectGender(voiceName) {
+        const name = voiceName.toLowerCase();
+        if (/female|woman|zira|samantha|ava|aria|victoria|susan|hazel|libby|sonia|jenny|natasha/.test(name)) return 'female';
+        if (/male|man|david|daniel|george|james|thomas|ryan|alex|fred|guy|davis|christopher|andrew|arthur|roger|rishi/.test(name)) return 'male';
+        return null;
+      }
+
+      function allowedVoices() {
+        return window.speechSynthesis
+          .getVoices()
+          .filter((v) => ['en-US', 'en-GB'].includes(v.lang) && detectGender(v.name));
+      }
+
+      function getMaleVoiceForRegion(region, voices) {
+        const maleVoices = voices.filter((voice) => voice.lang === region && detectGender(voice.name) === 'male');
+        if (!maleVoices.length) return null;
+        // 余計な独自実装を避け、Web Speech API の voice 配列をそのまま使用
+        return maleVoices[0];
+      }
+
+      function resolveVoice() {
+        const targetRegion = voiceRegionSelect.value;
+        const targetGender = voiceGenderSelect.value;
+        const voices = allowedVoices();
+
+        if (targetGender === 'male') {
+          const maleVoice = getMaleVoiceForRegion(targetRegion, voices);
+          if (!maleVoice) {
+            voiceMeta.textContent = '使用音声: 指定リージョンの男性音声が見つかりません。';
+            return null;
+          }
+          voiceMeta.textContent = `使用音声: ${maleVoice.name}（${regionLabel[maleVoice.lang]} / 男性）`;
+          return maleVoice;
+        }
+
+        const matched = voices
+          .filter((v) => v.lang === targetRegion && detectGender(v.name) === targetGender);
+        const fallbackRegion = voices.filter((v) => v.lang === targetRegion);
+        const fallbackAll = voices;
+
+        const selected = matched[0] || fallbackRegion[0] || fallbackAll[0] || null;
+        if (selected) {
+          voiceMeta.textContent = `使用音声: ${selected.name}（${regionLabel[selected.lang]} / ${detectGender(selected.name) === 'female' ? '女性' : '男性'}）`;
+        } else {
+          voiceMeta.textContent = '使用音声: 条件に合う音声が見つかりません（OS/ブラウザ依存）';
+        }
+        return selected;
+      }
+
+      function updateProgress() {
+        progressText.textContent = `進行状況: ${Math.min(currentIndex, words.length)} / ${words.length} 語`;
+      }
+
+      function currentPageBounds() {
+        const start = Math.floor(currentIndex / PAGE_SIZE) * PAGE_SIZE;
+        const end = Math.min(start + PAGE_SIZE, words.length);
+        return { start, end };
+      }
+
+      function updatePageText(start, end) {
+        pageText.textContent = `表示範囲: ${Math.min(start + 1, words.length)}〜${end} 語（最大 ${PAGE_SIZE} 語表示）`;
+      }
+
+      function renderSlotsPage() {
+        wordSlots.innerHTML = '';
+        const { start, end } = currentPageBounds();
+        updatePageText(start, end);
+
+        for (let i = start; i < end; i += 1) {
+          let slot = allSlots[i];
+          if (!slot) {
+            slot = {
+              status: 'pending',
+              entered: '',
+              expected: words[i]
+            };
+            allSlots[i] = slot;
+          }
+
+          const el = document.createElement('span');
+          el.classList.add('slot');
+          el.classList.add(slot.status);
+          if (i === currentIndex) el.classList.add('current');
+
+          if (slot.status === 'pending') {
+            el.textContent = slot.expected;
+          } else if (slot.status === 'incorrect') {
+            el.textContent = `${slot.expected} (${slot.entered})`;
+          } else {
+            el.textContent = slot.expected;
+          }
+
+          wordSlots.appendChild(el);
+        }
+      }
+
+      function markCurrentTypingState() {
+        wordInput.classList.remove('typing-correct', 'typing-incorrect');
+
+        if (currentIndex >= words.length) return;
+
+        const typed = normalise(wordInput.value);
+        if (!typed) return;
+
+        const expected = normalise(words[currentIndex]);
+        if (expected.startsWith(typed)) {
+          wordInput.classList.add('typing-correct');
+        } else {
+          wordInput.classList.add('typing-incorrect');
+        }
+      }
+
+      function commitWord() {
+        if (currentIndex >= words.length) return;
+
+        const enteredRaw = wordInput.value.trim();
+        if (!enteredRaw) return;
+
+        const expected = normalise(words[currentIndex]);
+        const entered = normalise(enteredRaw);
+
+        allSlots[currentIndex] = {
+          status: entered === expected ? 'correct' : 'incorrect',
+          entered: enteredRaw,
+          expected: words[currentIndex]
+        };
+
+        currentIndex += 1;
+        updateProgress();
+        wordInput.value = '';
+        wordInput.classList.remove('typing-correct', 'typing-incorrect');
+
+        if (currentIndex >= words.length) {
+          wordInput.disabled = true;
+          hintText.textContent = '入力完了です。もう一度再生して復習しましょう。';
+          renderSlotsPage();
+          speakFrom(0);
+          return;
+        }
+
+        renderSlotsPage();
+        hintText.textContent = `次は ${currentIndex + 1} 語目です。`;
+      }
+
+      function updateAudioButtons(enabled) {
+        playBtn.disabled = !enabled;
+        rewindBtn.disabled = !enabled;
+        skipBtn.disabled = !enabled;
+        stopBtn.disabled = !enabled;
+      }
+
+      function createUtteranceForVoice(voice, text) {
+        // 要件: アメリカ男性音声は SpeechSynthesisUtterance を利用して再生する
+        if (voice.lang === 'en-US' && detectGender(voice.name) === 'male') {
+          const usMaleUtterance = new SpeechSynthesisUtterance(text);
+          usMaleUtterance.lang = 'en-US';
+          usMaleUtterance.rate = 1.0;
+          usMaleUtterance.pitch = 1.02;
+          usMaleUtterance.voice = voice;
+          return usMaleUtterance;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = voice.lang;
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        utterance.voice = voice;
+        return utterance;
+      }
+
+      function speakFrom(ms) {
+        if (!words.length) return;
+
+        window.speechSynthesis.cancel();
+        elapsedMs = Math.max(0, ms);
+
+        const voice = resolveVoice();
+        if (!voice) {
+          hintText.textContent = '再生できる音声が見つかりません。ブラウザの音声設定を確認してください。';
+          return;
+        }
+
+        const utterance = createUtteranceForVoice(voice, words.join(' '));
+
+        utterance.onstart = () => {
+          speaking = true;
+          playStartedAt = Date.now();
+          hintText.textContent = `音声再生中（${Math.round(elapsedMs / 1000)}秒地点から）`;
+        };
+
+        utterance.onend = () => {
+          speaking = false;
+          elapsedMs = 0;
+          hintText.textContent =
+            currentIndex >= words.length
+              ? '復習再生が終わりました。必要ならもう一度再生できます。'
+              : '再生終了。入力を続けてください。';
+        };
+
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function rewind3s() {
+        const nowOffset = speaking ? elapsedMs + (Date.now() - playStartedAt) : elapsedMs;
+        speakFrom(Math.max(0, nowOffset - 3000));
+      }
+
+      function skip3s() {
+        const nowOffset = speaking ? elapsedMs + (Date.now() - playStartedAt) : elapsedMs;
+        speakFrom(nowOffset + 3000);
+      }
+
+      startBtn.addEventListener('click', () => {
+        words = tokenize(scriptInput.value);
+        allSlots = [];
+        currentIndex = 0;
+        elapsedMs = 0;
+
+        if (!words.length) {
+          hintText.textContent = '英語スクリプトを入力してください。';
+          return;
+        }
+
+        renderSlotsPage();
+        updateProgress();
+        wordInput.disabled = false;
+        wordInput.focus();
+        hintText.textContent = '音声を再生して、聞こえた単語を入力しましょう。';
+        updateAudioButtons(true);
+        resolveVoice();
+        speakFrom(0);
+      });
+
+      wordInput.addEventListener('input', markCurrentTypingState);
+      wordInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          commitWord();
+        }
+      });
+
+      voiceGenderSelect.addEventListener('change', resolveVoice);
+      voiceRegionSelect.addEventListener('change', resolveVoice);
+      playBtn.addEventListener('click', () => speakFrom(elapsedMs));
+      rewindBtn.addEventListener('click', rewind3s);
+      skipBtn.addEventListener('click', skip3s);
+      stopBtn.addEventListener('click', () => {
+        window.speechSynthesis.cancel();
+        speaking = false;
+        hintText.textContent = '停止しました。';
+      });
+
+      window.speechSynthesis.onvoiceschanged = resolveVoice;
+      resolveVoice();
+    </script>
+  </body>
+</html>
